@@ -1,7 +1,4 @@
-# Ignore source and build files from deploy repo
-node/
 worker/
-build.sh
 *.o
 *.a
 *.exe

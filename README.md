@@ -2,19 +2,19 @@
 
 ඔබගේ VPS සර්වර්ස් ආරක්ෂිත encrypted TCP mesh එකකට සම්බන්ධ කරන lightweight relay එකක් (Pre-built Linux x86_64 static binary).
 
-Cloudflare Worker එක භාවිත වන්නේ nodes හඳුන්වා දීමට (peer discovery) පමණි. සැබෑ data හුවමාරුව සිදුවන්නේ VPS අතර කෙලින්ම TLS 1.3 හරහාය.
+Cloudflare Worker එක (`vrelay-signal.ziggyapp.com.lk`) භාවිත වන්නේ nodes හඳුන්වා දීමට (peer discovery) පමණි. සැබෑ data හුවමාරුව සිදුවන්නේ VPS අතර කෙලින්ම TLS 1.3 හරහාය.
 
 ```
-        Cloudflare Worker (Peer Discovery / Signaling)
-           ↑        ↑        ↑
-         VPS 1  ⇄ VPS 2  ⇄ VPS 3     (TLS 1.3 Encrypted Mesh)
+       Cloudflare Worker (vrelay-signal.ziggyapp.com.lk)
+           ↑                 ↑                 ↑
+         VPS 1       ⇄     VPS 2       ⇄     VPS 3     (TLS 1.3 Encrypted Mesh)
 ```
 
 ---
 
 ## 🚀 Quick Install (Ubuntu VPS)
 
-Pre-built binary එක repository එක තුළම අන්තර්ගත වන බැවින් කිසිදු compile කිරීමක් අවශ්‍ය නොවේ.
+Pre-built binary එක repository එක තුළම ඇති නිසා සහ Worker domain එක code එක තුළම hardcode කර ඇති නිසා සරලව run කළ හැක:
 
 ### 1. Repository එක Clone කරගන්න:
 ```bash
@@ -30,22 +30,29 @@ sudo ufw allow 7700/tcp
 
 ### 3. Service එක Install කර Start කරන්න:
 ```bash
-sudo ./install.sh <NODE_NAME> <WORKER_URL> [options]
+sudo ./install.sh <NODE_NAME> [options]
 ```
 
 #### උදාහරණ:
 ```bash
 # US VPS:
-sudo ./install.sh us https://vrelay-signal.ominduanjana13.workers.dev
+sudo ./install.sh us
 
 # JP VPS:
-sudo ./install.sh jp https://vrelay-signal.ominduanjana13.workers.dev
+sudo ./install.sh jp
 
 # SG VPS (Forwarding සමඟ - Local 8080 -> jp -> us -> us එකේ port 80):
-sudo ./install.sh sg https://vrelay-signal.ominduanjana13.workers.dev -L 0.0.0.0:8080=jp,us/127.0.0.1:80
+sudo ./install.sh sg -L 0.0.0.0:8080=jp,us/127.0.0.1:80
 ```
 
 > **සටහන:** Install කිරීමේදී **Mesh Secret** එක ඉල්ලූ විට එකම secret එක හැම VPS එකකටම ලබා දෙන්න.
+
+---
+
+## 🔄 Automatic Updates
+ඔබ GitHub වෙත අලුත් Release එකක් හෝ code වෙනසක් push කළ විට:
+1. **GitHub Actions** මඟින් ස්වයංක්‍රීයව නව static Linux binary එක build කර Release / Repo එකට එක් කරයි.
+2. සෑම VPS එකකම ස්ථාපනය කර ඇති **`vrelay-update.timer`** මඟින් සෑම මිනිත්තු 15 කට වරක්ම නව binaries ඇත්දැයි පරීක්ෂා කර, නව binary එකක් හමුවූ වහාම එය auto-update කර service එක restart කරනු ලබයි.
 
 ---
 
@@ -57,6 +64,9 @@ journalctl -u vrelay -f
 
 # Service status පරීක්ෂා කිරීමට:
 sudo systemctl status vrelay
+
+# Auto-update status පරීක්ෂා කිරීමට:
+sudo systemctl status vrelay-update.timer
 
 # Restart කිරීමට:
 sudo systemctl restart vrelay
@@ -103,10 +113,3 @@ net.ipv4.tcp_wmem=4096 65536 67108864
 EOF
 sudo sysctl --system
 ```
-
----
-
-## 📌 වැදගත් කරුණු & සීමාවන්
-* **TCP පමණි:** UDP traffic (උදා: WireGuard / Hysteria UDP) සහය නොදක්වයි.
-* **Public IPv4:** VPS අතර සෘජු TLS සම්බන්ධතාව සඳහා public IPv4 අවශ්‍ය වේ. VPS IP එක වැරදියට හඳුනාගතහොත් install කිරීමේදී `--advertise <PUBLIC_IP>` ලබා දෙන්න.
-* **Security:** Port 7700 firewall එක මඟින් ඔබගේ අදාළ VPS IPs වලට පමණක් සීමා කළ හැක.
