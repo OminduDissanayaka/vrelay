@@ -1,14 +1,9 @@
-# Binaries & build artifacts
-vrelay
-vrelay.exe
+# Ignore source and build files from deploy repo
+node/
+worker/
+build.sh
 *.o
 *.a
-*.so
-*.dylib
-
-# Cloudflare worker (managed/deployed separately)
-worker/
-
-# Local configuration & secrets
-*.env
+*.exe
 .env
+*.env

@@ -5,7 +5,8 @@ set -e
 cd "$(dirname "$0")"
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
 [ $# -ge 2 ] || { echo "usage: $0 NODE_NAME WORKER_URL [options]"; exit 1; }
-[ -x ./vrelay ] || { echo "./vrelay not found (run ./build.sh)"; exit 1; }
+chmod +x ./vrelay 2>/dev/null || true
+[ -x ./vrelay ] || { echo "./vrelay not found or not executable"; exit 1; }
 name=$1; url=$2; shift 2
 
 printf "Mesh secret (same on every VPS): "
