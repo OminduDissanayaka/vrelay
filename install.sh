@@ -20,20 +20,12 @@ if [ $# -ge 1 ] && (echo "$1" | grep -q '^http'); then
     shift
 fi
 
-printf "Mesh secret (same on every VPS): "
-stty -echo 2>/dev/null || true
-read -r secret
-stty echo 2>/dev/null || true
-echo
-[ ${#secret} -ge 32 ] || { echo "secret too short (must be at least 32 chars)"; exit 1; }
-
 # Install main binary
 install -m 755 vrelay /usr/local/bin/vrelay
 
 # Environment config
 umask 077
 cat > /etc/vrelay.env <<EOF
-VRELAY_SECRET=$secret
 VRELAY_ARGS="--name $name --worker $worker_url $*"
 EOF
 umask 022

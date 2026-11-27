@@ -45,7 +45,7 @@ sudo ./install.sh jp
 sudo ./install.sh sg -L 0.0.0.0:8080=jp,us/127.0.0.1:80
 ```
 
-> **සටහන:** Install කිරීමේදී **Mesh Secret** එක ඉල්ලූ විට එකම secret එක හැම VPS එකකටම ලබා දෙන්න.
+
 
 ---
 
