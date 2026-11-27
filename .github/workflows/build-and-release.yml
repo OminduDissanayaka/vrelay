@@ -3,10 +3,6 @@ name: Build and Release vrelay
 on:
   push:
     branches: [ "main" ]
-    paths:
-      - "node/**"
-      - "build.sh"
-      - ".github/workflows/**"
   release:
     types: [ published, created ]
   workflow_dispatch:
@@ -16,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout repository
@@ -27,12 +23,13 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libssl-dev
+          sudo apt-get install -y build-essential libssl-dev pkg-config libzstd-dev
 
       - name: Compile static vrelay binary
         run: |
-          g++ -std=c++17 -O3 -Wall -Wextra -pthread node/vrelay.cpp -o vrelay \
-              -static -lssl -lcrypto -lpthread -ldl
+          LIBS=$(pkg-config --static --libs openssl 2>/dev/null || echo "-lssl -lcrypto -lpthread -ldl")
+          echo "Using libraries: $LIBS"
+          g++ -std=c++17 -O3 -Wall -Wextra -pthread node/vrelay.cpp -o vrelay $LIBS
           strip vrelay
           chmod +x vrelay
           ls -lh vrelay
