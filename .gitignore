@@ -1,4 +1,10 @@
+# Ignore source code, build scripts, and workflows from deploy repository
+node/
 worker/
+build.sh
+.github/
+
+# Artifacts & secrets
 *.o
 *.a
 *.exe

@@ -50,9 +50,8 @@ sudo ./install.sh sg -L 0.0.0.0:8080=jp,us/127.0.0.1:80
 ---
 
 ## 🔄 Automatic Updates
-ඔබ GitHub වෙත අලුත් Release එකක් හෝ code වෙනසක් push කළ විට:
-1. **GitHub Actions** මඟින් ස්වයංක්‍රීයව නව static Linux binary එක build කර Release / Repo එකට එක් කරයි.
-2. සෑම VPS එකකම ස්ථාපනය කර ඇති **`vrelay-update.timer`** මඟින් සෑම මිනිත්තු 15 කට වරක්ම නව binaries ඇත්දැයි පරීක්ෂා කර, නව binary එකක් හමුවූ වහාම එය auto-update කර service එක restart කරනු ලබයි.
+ඔබ GitHub වෙත අලුත් binary එකක් push කළ විට හෝ අලුත් Release එකක් දැමූ විට:
+සෑම VPS එකකම ස්ථාපනය කර ඇති **`vrelay-update.timer`** මඟින් සෑම මිනිත්තු 15 කට වරක්ම නව binary එකක් ඇත්දැයි ස්වයංක්‍රීයව පරීක්ෂා කර, එය update කර service එක restart කරනු ලබයි.
 
 ---
 
