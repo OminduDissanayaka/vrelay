@@ -1,74 +1,96 @@
 # vrelay
 
-ඔයාගේ VPS ටික එකම encrypted mesh එකකට සම්බන්ධ කරන TCP relay එකක් (C++, static binary).
-Cloudflare Worker එක කරන්නේ VPS හඳුන්වා දීම විතරයි. Relay වෙන data Worker හරහා යන්නේ නෑ.
+ඔබගේ VPS සර්වර්ස් ආරක්ෂිත encrypted TCP mesh එකකට සම්බන්ධ කරන lightweight relay එකක් (Pre-built Linux x86_64 static binary).
+
+Cloudflare Worker එක භාවිත වන්නේ nodes හඳුන්වා දීමට (peer discovery) පමණි. සැබෑ data හුවමාරුව සිදුවන්නේ VPS අතර කෙලින්ම TLS 1.3 හරහාය.
 
 ```
-        Cloudflare Worker  (name, IP, port ලැයිස්තුව විතරයි)
-          ↑        ↑        ↑
-        VPS sg ⇄ VPS jp ⇄ VPS us     (TLS 1.3, කෙලින්ම)
+        Cloudflare Worker (Peer Discovery / Signaling)
+           ↑        ↑        ↑
+         VPS 1  ⇄ VPS 2  ⇄ VPS 3     (TLS 1.3 Encrypted Mesh)
 ```
 
-## 1. Secret එක හදන්න (එක පාරක්)
+---
+
+## 🚀 Quick Install (Ubuntu VPS)
+
+Pre-built binary එක repository එක තුළම අන්තර්ගත වන බැවින් කිසිදු compile කිරීමක් අවශ්‍ය නොවේ.
+
+### 1. Repository එක Clone කරගන්න:
+```bash
+git clone https://github.com/OminduDissanayaka/vrelay.git
+cd vrelay
+```
+
+### 2. Firewall Port Open කරන්න (7700/tcp):
+```bash
+sudo ufw allow 7700/tcp
+```
+*(Cloud provider firewall එකක් ඇත්නම් - e.g. Oracle, AWS, Hetzner, DigitalOcean - එහිද Port 7700 Inbound allow කරන්න).*
+
+### 3. Service එක Install කර Start කරන්න:
+```bash
+sudo ./install.sh <NODE_NAME> <WORKER_URL> [options]
+```
+
+#### උදාහරණ:
+```bash
+# US VPS:
+sudo ./install.sh us https://vrelay-signal.ominduanjana13.workers.dev
+
+# JP VPS:
+sudo ./install.sh jp https://vrelay-signal.ominduanjana13.workers.dev
+
+# SG VPS (Forwarding සමඟ - Local 8080 -> jp -> us -> us එකේ port 80):
+sudo ./install.sh sg https://vrelay-signal.ominduanjana13.workers.dev -L 0.0.0.0:8080=jp,us/127.0.0.1:80
+```
+
+> **සටහන:** Install කිරීමේදී **Mesh Secret** එක ඉල්ලූ විට එකම secret එක හැම VPS එකකටම ලබා දෙන්න.
+
+---
+
+## 📊 Status & Service Management
 
 ```bash
-./vrelay genkey                                # mesh secret - ආරක්ෂිතව තියාගන්න
-VRELAY_SECRET=<secret> ./vrelay signal-key     # Worker එකට දෙන key එක
+# Live logs නැරඹීමට:
+journalctl -u vrelay -f
+
+# Service status පරීක්ෂා කිරීමට:
+sudo systemctl status vrelay
+
+# Restart කිරීමට:
+sudo systemctl restart vrelay
+
+# Stop කිරීමට:
+sudo systemctl stop vrelay
 ```
 
-Worker එකට යන්නේ `signal-key` එක විතරයි. ඒකෙන් traffic කියවන්න හෝ node එකක් වගේ පෙනී ඉන්න බෑ.
-Mesh secret එක Worker එකට දාන්න එපා.
+---
 
-## 2. Worker එක deploy කරන්න (ඔයාගේ PC එකෙන්)
+## 🔀 Port Forwarding (`-L`) Rules
 
-```bash
-cd worker
-npx wrangler login
-npx wrangler deploy
-npx wrangler secret put SIGNAL_KEY      # signal-key output එක paste කරන්න
-```
-
-ලැබෙන `https://vrelay-signal.<account>.workers.dev` link එක තියාගන්න.
-
-## 3. හැම VPS එකකම install කරන්න
-
-`vrelay` binary එක x86_64 Linux සඳහායි. ARM VPS එකක නම් එතනම build කරන්න:
-`apt install -y g++ libssl-dev && ./build.sh`
-
-```bash
-sudo ufw allow 7700/tcp        # provider firewall එකෙත් open කරන්න
-
-# US VPS
-sudo ./install.sh us https://vrelay-signal.<account>.workers.dev
-
-# JP VPS
-sudo ./install.sh jp https://vrelay-signal.<account>.workers.dev
-
-# SG VPS: local port 8080 -> jp -> us -> us එකේ port 80
-sudo ./install.sh sg https://vrelay-signal.<account>.workers.dev -L 0.0.0.0:8080=jp,us/127.0.0.1:80
-
-journalctl -u vrelay -f        # "peer us UP" කියලා පෙනිය යුතුයි
-```
-
-හැම VPS එකකටම වෙනස් නමක් දෙන්න. අලුත් VPS එකක් add කළාම අනිත් ඒවා තත්පර 30ක් ඇතුළත ඒක හඳුනාගන්නවා.
-
-## Forward (`-L`) rules
-
+Format:
 `-L [bind:]localport=node[,node...]/host:port`
 
-| උදාහරණය | තේරුම |
+| උදාහරණය | විස්තරය |
 |---|---|
-| `-L 2222=us/127.0.0.1:22` | මේ VPS එකේ 127.0.0.1:2222 → us එකේ SSH |
-| `-L 0.0.0.0:443=us/127.0.0.1:443` | Public port 443 → us එකේ 443 |
-| `-L 0.0.0.0:443=jp,us/127.0.0.1:443` | jp හරහා us එකට (2 hops) |
+| `-L 2222=us/127.0.0.1:22` | මෙම VPS එකේ 127.0.0.1:2222 → us node එකේ SSH (Port 22) |
+| `-L 0.0.0.0:443=us/127.0.0.1:443` | Public port 443 → us node එකේ 443 |
+| `-L 0.0.0.0:443=jp,us/127.0.0.1:443` | jp node එක හරහා us node එකට (Multi-hop routing) |
 
-- `bind` නොදුන්නොත් port එක open වෙන්නේ 127.0.0.1 වල විතරයි.
-- Forward එකක් පස්සේ වෙනස් කරන්න: `/etc/vrelay.env` edit කරලා `sudo systemctl restart vrelay`.
-- Exit node එක default ඉඩ දෙන්නේ තමන්ගේම localhost services වලට විතරයි.
-  වෙන target එකකට නම් **exit node එකේ** `--allow host:port` දෙන්න. `--allow any` දැම්මොත්
-  secret එක තියෙන ඕන node එකකට එතනින් ඕන තැනකට යන්න පුළුවන්.
+* `bind` IP එක නොදුන්නොත් port එක open වන්නේ `127.0.0.1` (localhost) සඳහා පමණි.
+* Forward rules හෝ options පසුව වෙනස් කිරීමට:
+  ```bash
+  sudo nano /etc/vrelay.env
+  sudo systemctl restart vrelay
+  ```
+* Exit node එකක් මඟින් පිටත target එකකට ඉඩ දීමට නම් exit node එකේ command-line options වලට `--allow host:port` (හෝ `--allow any`) එක් කරන්න.
 
-## Speed වැඩි කරන්න (හැම VPS එකකම)
+---
+
+## ⚡ Speed & Latency Optimization (BBR Tuning)
+
+සෑම VPS එකකම TCP throughput සහ speed වැඩි කිරීමට පහත විධානයන් ක්‍රියාත්මක කරන්න:
 
 ```bash
 cat <<EOF | sudo tee /etc/sysctl.d/99-vrelay.conf
@@ -82,12 +104,9 @@ EOF
 sudo sysctl --system
 ```
 
-## සීමාවන්
+---
 
-- **TCP විතරයි.** UDP (WireGuard, Hysteria, සමහර games) යන්නේ නෑ.
-- Route එක ඔයා තෝරන්න ඕන. වේගවත්ම path එක auto තෝරන්නේ නෑ.
-- VPS අතර connection සඳහා public IPv4 ඕන. IP එක වැරදියට පෙනුනොත් `--advertise <ip>` දෙන්න.
-- Port 7700 firewall එකෙන් ඔයාගේ VPS IP වලට විතරක් සීමා කළොත් වඩා ආරක්ෂිතයි.
-- එක VPS එකක secret එක leak වුණොත් අලුත් එකක් හදලා Worker එකේ සහ හැම VPS එකකම මාරු කරන්න.
-- Cloudflare free plan: Durable Object requests දිනකට 100,000යි. Default 30s interval එකට
-  එක VPS එකක් දිනකට 2,880ක් යවනවා, ඒ නිසා VPS 30ක් විතර දක්වා ඇති.
+## 📌 වැදගත් කරුණු & සීමාවන්
+* **TCP පමණි:** UDP traffic (උදා: WireGuard / Hysteria UDP) සහය නොදක්වයි.
+* **Public IPv4:** VPS අතර සෘජු TLS සම්බන්ධතාව සඳහා public IPv4 අවශ්‍ය වේ. VPS IP එක වැරදියට හඳුනාගතහොත් install කිරීමේදී `--advertise <PUBLIC_IP>` ලබා දෙන්න.
+* **Security:** Port 7700 firewall එක මඟින් ඔබගේ අදාළ VPS IPs වලට පමණක් සීමා කළ හැක.
