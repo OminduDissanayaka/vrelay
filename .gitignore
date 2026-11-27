@@ -1,0 +1,14 @@
+# Binaries & build artifacts
+vrelay
+vrelay.exe
+*.o
+*.a
+*.so
+*.dylib
+
+# Cloudflare worker (managed/deployed separately)
+worker/
+
+# Local configuration & secrets
+*.env
+.env
